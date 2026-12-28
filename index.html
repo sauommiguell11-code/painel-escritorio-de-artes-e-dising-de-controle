@@ -232,14 +232,14 @@ async function loadAll(){
  var r=await Promise.all([sb.from('produtos').select('*').order('criado_em',{ascending:false}),sb.from('materiais').select('*').order('criado_em',{ascending:false}),sb.from('pedidos').select('*').order('numero',{ascending:true}),sb.from('configuracoes').select('*').eq('id',1).single()]);
  var er=r.map(function(x){return x.error}).filter(Boolean)[0];if(er){toast('Erro ao carregar: '+er.message);return}
  D.prods=r[0].data.map(TB.prods.f);D.est=r[1].data.map(TB.est.f);D.orders=r[2].data.map(oF);D.cfg=cF(r[3].data);D.aberta=r[3].data.aberta;snap()}
-async function up(x){var b=await (await fetch(x.foto)).blob(),p=x.id+'.jpg',r=await sb.storage.from('produtos').upload(p,b,{contentType:'image/jpeg',upsert:true});if(r.error)throw r.error;return sb.storage.from('produtos').getPublicUrl(p).data.publicUrl+'?v='+Date.now()}
+async function upFoto(x){var b=await (await fetch(x.foto)).blob(),p=x.id+'.jpg',r=await sb.storage.from('produtos').upload(p,b,{contentType:'image/jpeg',upsert:true});if(r.error)throw r.error;return sb.storage.from('produtos').getPublicUrl(p).data.publicUrl+'?v='+Date.now()}
 async function sync(){
  if(!sb)return;if(busy){again=true;return}busy=true;
  try{
   for(var k of ['prods','est']){var T=TB[k],now={};
    for(var x of D[k]){
-    if(!x.id){x.id=crypto.randomUUID();if(k=='prods'&&x.foto&&x.foto.indexOf('data:')==0)x.foto=await up(x);var e1=(await sb.from(T.t).insert(Object.assign({id:x.id},T.r(x)))).error;if(e1)throw e1}
-    else if(JSON.stringify(x)!=S0[k][x.id]){if(k=='prods'&&x.foto&&x.foto.indexOf('data:')==0)x.foto=await up(x);var e2=(await sb.from(T.t).update(T.r(x)).eq('id',x.id)).error;if(e2)throw e2}
+    if(!x.id){x.id=crypto.randomUUID();if(k=='prods'&&x.foto&&x.foto.indexOf('data:')==0)x.foto=await upFoto(x);var e1=(await sb.from(T.t).insert(Object.assign({id:x.id},T.r(x)))).error;if(e1)throw e1}
+    else if(JSON.stringify(x)!=S0[k][x.id]){if(k=='prods'&&x.foto&&x.foto.indexOf('data:')==0)x.foto=await upFoto(x);var e2=(await sb.from(T.t).update(T.r(x)).eq('id',x.id)).error;if(e2)throw e2}
     now[x.id]=1}
    for(var id in S0[k]){if(!now[id]){var e3=(await sb.from(T.t).delete().eq('id',id)).error;if(e3)throw e3}}}
   var nw=false,have={};
@@ -257,7 +257,7 @@ var TT=document.title;
 async function poll(){
  if(!sb||busy||pend||document.hidden||$('lg').style.display!='none')return;
  var r=await sb.from('pedidos').select('*').order('numero',{ascending:true});
- if(r.error){var l0=$('lv');if(l0)l0.textContent='⚠ Sem conexão com o banco';return}if(busy||pend)return;var lv=$('lv');if(lv)lv.textContent='Painel v17 · ● Atualizando sozinho · última checagem '+new Date().toLocaleTimeString('pt-BR');
+ if(r.error){var l0=$('lv');if(l0)l0.textContent='⚠ Sem conexão com o banco';return}if(busy||pend)return;var lv=$('lv');if(lv)lv.textContent='Painel v18 · ● Atualizando sozinho · última checagem '+new Date().toLocaleTimeString('pt-BR');
  var n=r.data.map(oF),sg=function(l){return JSON.stringify(l.map(function(o){return[o.n,o.st]}))};
  if(sg(n)==sg(D.orders))return;
  var novos=n.filter(function(o){return!D.orders.some(function(x){return x.n==o.n})}).length;
@@ -317,7 +317,7 @@ function qCat(){var c=(window.prompt('Nome da nova categoria:')||'').trim();if(c
 function qNew2(){qNew();qForm();run();toast('Novo cálculo')}
 function qClear(){var k={};['nome','codigo','cat','desc','data','cliente'].forEach(function(x){k[x]=Q.f[x]});qNew();Object.assign(Q.f,k);qForm();run();toast('Campos limpos')}
 function qDup(){Q.f.nome=(Q.f.nome||'Produto')+' (cópia)';qForm();run();toast('Cópia criada. Ajuste e salve.')}
-function run(){var I=rI(),R=cc(I),P=R.P,W=[],f=Q.f,h='';
+function run(){if(!$('qr'))return;var I=rI(),R=cc(I),P=R.P,W=[],f=Q.f,h='';
  if(!I.fil.some(function(x){return x.g>0}))W.push('Informe o peso usado de pelo menos um filamento.');
  I.fil.forEach(function(x,i){if(x.g>0&&(x.peso<=0||x.preco<=0))W.push('Filamento '+(i+1)+': informe o preço e o peso do rolo.')});
  if(R.hMaq<=0)W.push('Informe o tempo de impressão.');
